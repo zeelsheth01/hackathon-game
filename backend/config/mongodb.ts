@@ -2,6 +2,7 @@ import { MongoClient } from 'mongodb';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
+import dns from 'dns';
 dotenv.config({ path: path.resolve(__dirname, '../../.env.local') });
 
 const uri = process.env.DATABASE_URL || "";
@@ -48,7 +49,17 @@ export const connectToDatabase = async () => {
       throw new Error('Invalid/Missing environment variable: "DATABASE_URL"');
     }
     
-    await mongoose.connect(uri);
+    try {
+      await mongoose.connect(uri);
+    } catch (connErr: unknown) {
+      const msg = connErr instanceof Error ? connErr.message : String(connErr);
+      if (msg.includes('querySrv')) {
+        dns.setServers(['8.8.8.8', '1.1.1.1']);
+        await mongoose.connect(uri);
+      } else {
+        throw connErr;
+      }
+    }
     isConnected = true;
     console.log('Mongoose connected successfully');
   } catch (error) {

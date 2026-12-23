@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import User from "../models/User";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import dns from "dns";
 
 const connectMongoose = async () => {
   if (mongoose.connection.readyState >= 1) return;
@@ -11,16 +12,36 @@ const connectMongoose = async () => {
   }
   try {
     await mongoose.connect(process.env.DATABASE_URL, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 6000,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
+
+    // Retry with public DNS if local router/ISP refuses SRV lookups
+    if (msg.includes("querySrv")) {
+      try {
+        dns.setServers(["8.8.8.8", "1.1.1.1"]);
+        await mongoose.connect(process.env.DATABASE_URL, {
+          serverSelectionTimeoutMS: 6000,
+        });
+        return;
+      } catch (retryErr: unknown) {
+        console.error("MongoDB SRV retry failed:", retryErr);
+      }
+    }
+
     if (msg.includes("ECONNREFUSED") && (msg.includes("127.0.0.1") || msg.includes("localhost"))) {
       throw new Error(
         "Cannot connect to local MongoDB (127.0.0.1:27017). Start MongoDB locally, or use a MongoDB Atlas mongodb+srv:// URL for Vercel/Render."
       );
     }
-    throw new Error("Unable to connect to the database. Check DATABASE_URL and network access.");
+    if (msg.toLowerCase().includes("bad auth") || msg.toLowerCase().includes("authentication failed")) {
+      throw new Error("MongoDB authentication failed. Double-check username/password in DATABASE_URL.");
+    }
+    if (msg.toLowerCase().includes("whitelist") || msg.toLowerCase().includes("ip")) {
+      throw new Error("MongoDB Atlas blocked this server IP. Add 0.0.0.0/0 in Atlas Network Access.");
+    }
+    throw new Error("Unable to connect to MongoDB Atlas. Check Network Access (0.0.0.0/0) and DATABASE_URL.");
   }
 };
 
