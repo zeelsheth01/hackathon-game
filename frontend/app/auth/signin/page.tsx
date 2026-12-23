@@ -1,12 +1,28 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useState, useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, Suspense } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Loader2,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
 
 export default function SignInPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-canvas text-ink">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-surface">
+          <Loader2 className="w-7 h-7 text-primary animate-spin" />
+        </div>
+      }
+    >
       <SignInContent />
     </Suspense>
   );
@@ -14,242 +30,146 @@ export default function SignInPage() {
 
 function SignInContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<"register" | "login">("register");
-  
-  useEffect(() => {
-    const tabParam = searchParams.get("tab");
-    if (tabParam === "login" || tabParam === "register") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveTab(tabParam);
-    } else {
-      const hasRegistered = localStorage.getItem("hasRegistered");
-      if (hasRegistered === "true") {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setActiveTab("login");
-      }
-    }
-  }, [searchParams]);
-
-  const [isCredentialsLoading, setIsCredentialsLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
-    email: "",
-    password: ""
-  });
-
-  const [isRegisterLoading, setIsRegisterLoading] = useState(false);
-  const [registerSuccess, setRegisterSuccess] = useState("");
-
-  const [registerFormData, setRegisterFormData] = useState({
-    name: "",
-    email: "",
-    password: ""
-  });
-
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setRegisterSuccess("");
-    setIsRegisterLoading(true);
 
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(registerFormData),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Registration failed");
-        setIsRegisterLoading(false);
-        return;
-      }
-
-      setRegisterSuccess(`Registered successfully! Your Game ID is: ${data.hackerId}. Logging you in...`);
-      localStorage.setItem("hasRegistered", "true");
-      
-      // Auto-login after registration
-      const result = await signIn("credentials", {
-        email: registerFormData.email,
-        password: registerFormData.password,
-        redirect: false
-      });
-
-      if (result?.error) {
-        setError("Registration successful, but auto-login failed. Please sign in with your Email.");
-        setIsRegisterLoading(false);
-      } else {
-        router.push("/game");
-      }
-    } catch {
-      setError("An unexpected error occurred during registration.");
-      setIsRegisterLoading(false);
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || password.length < 6) {
+      setError("Enter a valid email and a password of at least 6 characters.");
+      return;
     }
-  };
 
-  const handleCredentialsLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setIsCredentialsLoading(true);
-    
+    setIsLoading(true);
     try {
       const result = await signIn("credentials", {
-        email: formData.email,
-        password: formData.password,
-        redirect: false
+        email: trimmedEmail,
+        password,
+        redirect: false,
       });
 
       if (result?.error) {
         setError(result.error);
-        setIsCredentialsLoading(false);
+        setIsLoading(false);
       } else {
         router.push("/game");
+        router.refresh();
       }
     } catch {
-      setError("An unexpected error occurred");
-      setIsCredentialsLoading(false);
+      setError("Could not sign in right now. Please try again.");
+      setIsLoading(false);
     }
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-canvas text-ink">
-      <div className="w-full max-w-md border border-hairline bg-canvas rounded-none p-8">
-        
-        <div className="mb-8">
-          <h1 className="text-[16px] font-bold text-ink mb-2">
-            [+] Authentication
-          </h1>
-          <p className="text-[14px] text-body">
-            Identify yourself to the simulation.
+    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-6 bg-surface">
+      <div className="w-full max-w-md glass-card rounded-xl p-7 sm:p-9 shadow-lg">
+        <div className="text-center mb-7">
+          <div className="inline-flex items-center gap-1.5 mb-3">
+            <span className="font-extrabold text-[20px] tracking-tight text-ink whitespace-nowrap">
+              HACKATHON GAME
+            </span>
+            <span className="inline-block w-3 h-4.5 bg-accent rounded-[2px]" />
+          </div>
+          <p className="text-[14px] text-body mt-1.5">
+            One quick step — enter your email and password.
           </p>
         </div>
 
-        {/* Tab Strip */}
-        <div className="flex border-b border-hairline-strong mb-8">
-          <button
-            onClick={() => setActiveTab("register")}
-            className={`px-4 py-2 text-[16px] font-medium transition-colors border-b-2 ${
-              activeTab === "register" ? "text-ink border-ash" : "text-mute border-transparent hover:text-ink"
-            }`}
-          >
-            Register
-          </button>
-          <button
-            onClick={() => setActiveTab("login")}
-            className={`px-4 py-2 text-[16px] font-medium transition-colors border-b-2 ${
-              activeTab === "login" ? "text-ink border-ash" : "text-mute border-transparent hover:text-ink"
-            }`}
-          >
-            Sign In
-          </button>
-        </div>
-
-        {activeTab === "register" ? (
-          <form onSubmit={handleRegister} className="space-y-6">
-            {error && (
-              <div className="bg-surface-soft border border-danger rounded-sm p-3 text-[14px] text-danger">
-                {error}
-              </div>
-            )}
-            {registerSuccess && (
-              <div className="bg-surface-soft border border-primary rounded-sm p-3 text-[14px] text-primary">
-                {registerSuccess}
-              </div>
-            )}
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[14px] font-medium text-ink mb-1">Name (Optional)</label>
-                <input 
-                  type="text"
-                  placeholder="John Doe"
-                  value={registerFormData.name}
-                  onChange={e => setRegisterFormData({...registerFormData, name: e.target.value})}
-                  className="w-full bg-surface-soft text-ink border border-hairline rounded-sm py-2 px-3 text-[16px] focus:bg-canvas focus:border-ink focus:outline-none transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[14px] font-medium text-ink mb-1">Email</label>
-                <input 
-                  type="email"
-                  placeholder="hacker@example.com"
-                  required
-                  value={registerFormData.email}
-                  onChange={e => setRegisterFormData({...registerFormData, email: e.target.value})}
-                  className="w-full bg-surface-soft text-ink border border-hairline rounded-sm py-2 px-3 text-[16px] focus:bg-canvas focus:border-ink focus:outline-none transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[14px] font-medium text-ink mb-1">Password</label>
-                <input 
-                  type="password"
-                  required
-                  value={registerFormData.password}
-                  onChange={e => setRegisterFormData({...registerFormData, password: e.target.value})}
-                  className="w-full bg-surface-soft text-ink border border-hairline rounded-sm py-2 px-3 text-[16px] focus:bg-canvas focus:border-ink focus:outline-none transition-colors"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isRegisterLoading}
-              className="w-full bg-primary text-on-primary font-medium text-[16px] leading-[2] rounded-sm py-1 px-4 hover:bg-ink-deep transition-colors disabled:opacity-50"
-            >
-              {isRegisterLoading ? "Registering..." : "Create Account"}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleCredentialsLogin} className="space-y-6">
-            {error && (
-              <div className="bg-surface-soft border border-danger rounded-sm p-3 text-[14px] text-danger">
-                {error}
-              </div>
-            )}
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[14px] font-medium text-ink mb-1">Email</label>
-                <input 
-                  type="email"
-                  placeholder="hacker@example.com"
-                  required
-                  value={formData.email}
-                  onChange={e => setFormData({...formData, email: e.target.value})}
-                  className="w-full bg-surface-soft text-ink border border-hairline rounded-sm py-2 px-3 text-[16px] focus:bg-canvas focus:border-ink focus:outline-none transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[14px] font-medium text-ink mb-1">Password</label>
-                <input 
-                  type="password"
-                  required
-                  value={formData.password}
-                  onChange={e => setFormData({...formData, password: e.target.value})}
-                  className="w-full bg-surface-soft text-ink border border-hairline rounded-sm py-2 px-3 text-[16px] focus:bg-canvas focus:border-ink focus:outline-none transition-colors"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isCredentialsLoading}
-              className="w-full bg-primary text-on-primary font-medium text-[16px] leading-[2] rounded-sm py-1 px-4 hover:bg-ink-deep transition-colors disabled:opacity-50"
-            >
-              {isCredentialsLoading ? "Authenticating..." : "Log Into Arena"}
-            </button>
-          </form>
+        {error && (
+          <div className="mb-5 flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md p-3.5 text-[13px] text-danger">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
         )}
-        
-        <p className="text-center text-mute text-[14px] mt-8 pt-4 border-t border-hairline">
-          By continuing, you agree to our Terms of Service and Privacy Policy.
-        </p>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="email"
+              className="block text-[13px] font-semibold text-charcoal mb-1.5"
+            >
+              Email
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-mute absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-surface-soft text-ink border border-hairline-strong rounded-md py-2.5 pl-10 pr-3.5 text-[15px] placeholder:text-stone focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="password"
+              className="block text-[13px] font-semibold text-charcoal mb-1.5"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-mute absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Min. 6 characters"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-surface-soft text-ink border border-hairline-strong rounded-md py-2.5 pl-10 pr-11 text-[15px] placeholder:text-stone focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-ink transition-colors cursor-pointer"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="btn-primary-glow w-full mt-2 py-3 rounded-md text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Signing you in...
+              </>
+            ) : (
+              <>
+                Continue <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="mt-6 rounded-md bg-[#e8f8ee] border border-[#b4e8c6] px-3.5 py-2.5 flex items-center gap-2 text-[12px] text-primary">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>
+            New here? Entering a new email automatically creates your account.
+          </span>
+        </div>
       </div>
     </main>
   );

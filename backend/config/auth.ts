@@ -1,41 +1,66 @@
 import { NextAuthOptions } from "next-auth";
-import { MongoDBAdapter } from "@next-auth/mongodb-adapter";
 import CredentialsProvider from "next-auth/providers/credentials";
-import clientPromise from "./mongodb";
 import User from "../models/User";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
-// Ensure Mongoose is connected for CredentialsProvider
 const connectMongoose = async () => {
   if (mongoose.connection.readyState >= 1) return;
-  await mongoose.connect(process.env.DATABASE_URL as string);
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not configured.");
+  }
+  await mongoose.connect(process.env.DATABASE_URL);
 };
 
 export const authOptions: NextAuthOptions = {
-  adapter: MongoDBAdapter(clientPromise) as any,
   providers: [
     CredentialsProvider({
-      name: "Credentials",
+      name: "Email & Password",
       credentials: {
         email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" }
+        password: { label: "Password", type: "password" },
+        name: { label: "Name", type: "text" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          throw new Error("Missing credentials");
+        const email = credentials?.email?.trim().toLowerCase();
+        const password = credentials?.password || "";
+        const providedName = credentials?.name?.trim();
+
+        if (!email || !password) {
+          throw new Error("Please enter both your email and password.");
+        }
+
+        if (password.length < 6) {
+          throw new Error("Password must be at least 6 characters.");
         }
 
         await connectMongoose();
-        const user = await User.findOne({ email: credentials.email });
 
-        if (!user || !user.password) {
-          throw new Error("Invalid credentials");
-        }
+        // Single-step auth: sign in existing users or auto-create new accounts
+        let user = await User.findOne({ email });
 
-        const isValid = await bcrypt.compare(credentials.password, user.password);
-        if (!isValid) {
-          throw new Error("Invalid credentials");
+        if (!user) {
+          const hashedPassword = await bcrypt.hash(password, 10);
+          const hackerId = `HACK-${Math.floor(1000 + Math.random() * 9000)}`;
+          const fallbackName = email.split("@")[0];
+
+          user = await User.create({
+            name: providedName || fallbackName,
+            email,
+            password: hashedPassword,
+            hackerId,
+          });
+        } else {
+          if (!user.password) {
+            // Legacy account without password — allow setting it on first login
+            user.password = await bcrypt.hash(password, 10);
+            await user.save();
+          } else {
+            const isValid = await bcrypt.compare(password, user.password);
+            if (!isValid) {
+              throw new Error("Incorrect password for this email.");
+            }
+          }
         }
 
         return {
@@ -43,15 +68,15 @@ export const authOptions: NextAuthOptions = {
           hackerId: user.hackerId,
           name: user.name,
           email: user.email,
-        } as any;
-      }
-    })
+        } as { id: string; hackerId?: string; name?: string; email?: string };
+      },
+    }),
   ],
   session: { strategy: "jwt" },
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.hackerId = (user as any).hackerId;
+        token.hackerId = (user as { hackerId?: string }).hackerId;
       } else if (!token.hackerId && token.sub) {
         await connectMongoose();
         const dbUser = await User.findById(token.sub);
@@ -63,13 +88,14 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       if (session.user && token.sub) {
-        (session.user as any).id = token.sub;
-        (session.user as any).hackerId = token.hackerId;
+        (session.user as { id?: string; hackerId?: string }).id = token.sub;
+        (session.user as { id?: string; hackerId?: string }).hackerId =
+          token.hackerId as string | undefined;
       }
       return session;
-    }
+    },
   },
   pages: {
-    signIn: '/auth/signin',
-  }
+    signIn: "/auth/signin",
+  },
 };

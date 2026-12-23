@@ -1,10 +1,14 @@
 services:
   - type: web
     name: hackathon-game-backend
-    env: node
+    runtime: node
+    plan: free
     buildCommand: npm install && npm run build:backend
-    startCommand: npm run dev:backend # In production, this should ideally be node dist/server.js, but since it uses tsx watch, we can stick to dev for now or change to tsx server.ts
+    startCommand: npm run start --workspace=backend
+    healthCheckPath: /api/health
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: DATABASE_URL
         sync: false
       - key: NEXTAUTH_URL
@@ -16,10 +20,21 @@ services:
 
   - type: web
     name: hackathon-game-frontend
-    env: node
+    runtime: node
+    plan: free
     buildCommand: npm install && npm run build:frontend
     startCommand: npm run start --workspace=frontend
     envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: NEXTAUTH_URL
+        sync: false
+      - key: NEXTAUTH_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
       - key: NEXT_PUBLIC_BACKEND_URL
         fromService:
           type: web

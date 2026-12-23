@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, Terminal } from "lucide-react";
+import { AlertTriangle, Terminal, RotateCcw } from "lucide-react";
 
 export default function ErrorBoundary({
   error,
@@ -12,31 +12,39 @@ export default function ErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log the error to an error reporting service
     console.error("Production Error Caught:", error);
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
-      <div className="bg-red-500/10 p-4 rounded-full mb-6">
-        <AlertTriangle className="w-12 h-12 text-red-500" />
-      </div>
-      <h1 className="text-3xl font-extrabold text-white mb-4">Critical System Failure</h1>
-      <p className="text-slate-400 max-w-md mb-8">
-        The simulation encountered an unexpected runtime error. We&apos;ve logged this event for the sysadmins.
-      </p>
-      
-      <div className="flex flex-col sm:flex-row gap-4">
-        <button
-          onClick={() => reset()}
-          className="px-6 py-3 bg-white text-slate-900 font-bold rounded-xl hover:bg-slate-200 transition-colors"
-        >
-          Reboot System
-        </button>
-        <Link href="/" className="px-6 py-3 bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-700 transition-colors flex items-center justify-center gap-2">
-          <Terminal className="w-5 h-5" />
-          Return to Hub
-        </Link>
+    <div className="min-h-[calc(100vh-4rem)] bg-surface flex flex-col items-center justify-center p-6 text-center">
+      <div className="glass-card rounded-xl p-10 max-w-md w-full border border-red-200 shadow-lg">
+        <div className="w-16 h-16 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center mx-auto mb-6">
+          <AlertTriangle className="w-8 h-8 text-danger" />
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-ink mb-3">
+          System Fault Detected
+        </h1>
+        <p className="text-body text-[15px] leading-relaxed mb-8">
+          The simulation hit an unexpected runtime error. We logged the trace
+          for the maintainers.
+        </p>
+
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <button
+            onClick={() => reset()}
+            className="btn-primary-glow px-5 py-2.5 font-semibold rounded-md flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Retry
+          </button>
+          <Link
+            href="/"
+            className="px-5 py-2.5 bg-white border border-hairline-strong text-ink font-semibold rounded-md hover:bg-surface transition-colors flex items-center justify-center gap-2"
+          >
+            <Terminal className="w-4 h-4 text-primary" />
+            Go Home
+          </Link>
+        </div>
       </div>
     </div>
   );

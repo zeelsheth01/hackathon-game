@@ -1,37 +1,172 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-primary: #201d1d;
-  --color-on-primary: #fdfcfc;
-  --color-ink: #201d1d;
-  --color-ink-deep: #0f0000;
-  --color-charcoal: #302c2c;
-  --color-body: #424245;
-  --color-mute: #646262;
-  --color-stone: #6e6e73;
-  --color-ash: #9a9898;
-  --color-canvas: oklch(0.99 0.01 75);
-  --color-surface-soft: #f8f7f7;
+  /* Core Light Surfaces (HackerRank Clean Enterprise) */
+  --color-canvas: #ffffff;
+  --color-surface: #f3f7f7;
+  --color-surface-soft: #f7fafa;
   --color-surface-card: #ffffff;
-  --color-surface-dark: #201d1d;
-  --color-surface-dark-elevated: #302c2c;
-  --color-hairline: rgba(15,0,0,0.12);
-  --color-hairline-strong: #646262;
-  --color-on-dark: #fdfcfc;
-  --color-on-dark-mute: #9a9898;
-  --color-accent: oklch(0.55 0.2 250);
-  --color-accent-hover: oklch(0.45 0.2 250);
-  --color-accent-active: oklch(0.35 0.2 250);
-  --color-warning: #ff9f0a;
-  --color-danger: #ff3b30;
-  --color-success: #30d158;
+  --color-surface-elevated: #ebf1f3;
 
-  --font-sans: var(--font-space-grotesk), sans-serif;
-  --font-mono: var(--font-roboto-mono), monospace;
+  /* Dark IDE / Contrast Surfaces */
+  --color-surface-dark: #0d141e;
+  --color-surface-dark-elevated: #161f2d;
+
+  /* Text Hierarchy */
+  --color-ink: #0d141e;
+  --color-ink-deep: #060a10;
+  --color-charcoal: #273240;
+  --color-body: #39424e;
+  --color-mute: #5c6876;
+  --color-stone: #8995a3;
+  --color-ash: #6b7785;
+  --color-on-dark: #f4f7f9;
+  --color-on-dark-mute: #9aa7b8;
+
+  /* Borders */
+  --color-hairline: #dce3ea;
+  --color-hairline-strong: #b8c4d0;
+  --color-surface-subtle: #e5ecf0;
+
+  /* HackerRank Signature Greens */
+  --color-primary: #068932;
+  --color-primary-hover: #057029;
+  --color-on-primary: #ffffff;
+  --color-accent: #00ea64;
+  --color-accent-dark: #1ba94c;
+  --color-accent-hover: #00d15a;
+  --color-accent-active: #00b84f;
+  --color-violet: #068932;
+
+  /* Semantic */
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-success: #068932;
+
+  /* Fonts */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
-body {
-  background-color: var(--color-canvas);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(0, 234, 100, 0.28);
+    color: #0d141e;
+  }
+}
+
+/* Subtle HackerRank-style geometric dot background */
+.bg-grid-pattern {
+  background-color: #ffffff;
+  background-image: radial-gradient(#d5dde5 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.bg-hr-tinted {
+  background: linear-gradient(180deg, #f3f7f7 0%, #eef5f2 100%);
+}
+
+/* Crisp elevated card */
+.glass-card {
+  background: #ffffff;
+  border: 1px solid #dce3ea;
+  box-shadow: 0 2px 12px rgba(13, 20, 30, 0.04);
+}
+
+.glass-card-hover {
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-card-hover:hover {
+  border-color: #1ba94c;
+  box-shadow: 0 10px 28px -10px rgba(6, 137, 50, 0.16);
+  transform: translateY(-2px);
+}
+
+/* Dark IDE surface for terminal / code previews */
+.hr-ide-card {
+  background: #0d141e;
+  border: 1px solid #243041;
+  box-shadow: 0 24px 60px -20px rgba(13, 20, 30, 0.45);
+}
+
+/* Green text accent */
+.text-gradient {
+  color: #068932;
+}
+
+.text-hr-neon {
+  color: #00ea64;
+}
+
+/* Iconic HackerRank Buttons */
+.btn-primary-glow {
+  background-color: #068932;
+  color: #ffffff;
+  border: 1px solid #068932;
+  box-shadow: 0 4px 12px rgba(6, 137, 50, 0.22);
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.btn-primary-glow:hover:not(:disabled) {
+  background-color: #057029;
+  border-color: #057029;
+  box-shadow: 0 6px 18px rgba(6, 137, 50, 0.3);
+  transform: translateY(-1px);
+}
+
+.btn-primary-glow:active:not(:disabled) {
+  transform: translateY(0px);
+}
+
+.btn-hr-neon {
+  background-color: #00ea64;
+  color: #0d141e;
+  font-weight: 700;
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.btn-hr-neon:hover:not(:disabled) {
+  background-color: #00d15a;
+  transform: translateY(-1px);
+}
+
+/* Subtle decorative soft mint washes */
+.glow-orb-violet {
+  background: radial-gradient(circle, rgba(0, 234, 100, 0.14) 0%, transparent 70%);
+}
+
+.glow-orb-cyan {
+  background: radial-gradient(circle, rgba(27, 169, 76, 0.11) 0%, transparent 70%);
+}
+
+/* Clean Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f3f7f7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c2cdd8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #068932;
 }
