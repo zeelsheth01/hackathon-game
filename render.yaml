@@ -3,7 +3,7 @@ services:
     name: hackathon-game-backend
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build:backend
+    buildCommand: npm install --include=dev && npm run build:backend
     startCommand: npm run start --workspace=backend
     healthCheckPath: /api/health
     envVars:
@@ -22,7 +22,7 @@ services:
     name: hackathon-game-frontend
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build:frontend
+    buildCommand: npm install --include=dev && npm run build:frontend
     startCommand: npm run start --workspace=frontend
     envVars:
       - key: NODE_ENV
