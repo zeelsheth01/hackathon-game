@@ -7,9 +7,21 @@ import bcrypt from "bcryptjs";
 const connectMongoose = async () => {
   if (mongoose.connection.readyState >= 1) return;
   if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is not configured.");
+    throw new Error("Database is not configured (missing DATABASE_URL).");
   }
-  await mongoose.connect(process.env.DATABASE_URL);
+  try {
+    await mongoose.connect(process.env.DATABASE_URL, {
+      serverSelectionTimeoutMS: 5000,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes("ECONNREFUSED") && (msg.includes("127.0.0.1") || msg.includes("localhost"))) {
+      throw new Error(
+        "Cannot connect to local MongoDB (127.0.0.1:27017). Start MongoDB locally, or use a MongoDB Atlas mongodb+srv:// URL for Vercel/Render."
+      );
+    }
+    throw new Error("Unable to connect to the database. Check DATABASE_URL and network access.");
+  }
 };
 
 export const authOptions: NextAuthOptions = {

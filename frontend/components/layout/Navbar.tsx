@@ -20,6 +20,11 @@ export function Navbar() {
 
   const hackerId = (session?.user as { hackerId?: string } | undefined)?.hackerId;
 
+  // Hide navbar on auth pages for a clean login screen
+  if (pathname?.startsWith("/auth")) {
+    return null;
+  }
+
   return (
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-hairline">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">

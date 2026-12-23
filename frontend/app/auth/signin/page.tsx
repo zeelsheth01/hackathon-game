@@ -18,7 +18,7 @@ export default function SignInPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-surface">
+        <div className="min-h-screen flex items-center justify-center bg-surface">
           <Loader2 className="w-7 h-7 text-primary animate-spin" />
         </div>
       }
@@ -68,7 +68,7 @@ function SignInContent() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-6 bg-surface">
+    <main className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-surface">
       <div className="w-full max-w-md glass-card rounded-xl p-7 sm:p-9 shadow-lg">
         <div className="text-center mb-7">
           <div className="inline-flex items-center gap-1.5 mb-3">
