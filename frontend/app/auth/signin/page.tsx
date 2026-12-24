@@ -12,7 +12,9 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  Zap,
+  User,
+  Copy,
+  Check,
 } from "lucide-react";
 
 const DEMO_EMAIL = "demo.hacker@test.com";
@@ -39,6 +41,7 @@ function SignInContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const loginWithCredentials = async (targetEmail: string, targetPassword: string) => {
     setError("");
@@ -72,6 +75,22 @@ function SignInContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await loginWithCredentials(email, password);
+  };
+
+  const handleFillDemo = () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setError("");
+  };
+
+  const handleCopyDemo = async () => {
+    try {
+      await navigator.clipboard.writeText(`Email: ${DEMO_EMAIL}\nPassword: ${DEMO_PASSWORD}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard errors in restricted contexts
+    }
   };
 
   const handleDemoLogin = async () => {
@@ -177,29 +196,61 @@ function SignInContent() {
           </button>
         </form>
 
-        {/* Quick Demo Login */}
-        <div className="mt-6 rounded-lg bg-surface-soft border border-hairline-strong p-4 space-y-3">
+        {/* Quick Demo Login Card */}
+        <div className="mt-6 rounded-2xl bg-[#eaf7ef] border border-[#b7e6c9] p-4 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">
+            <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary">
+              <User className="w-4 h-4" />
               Demo Credentials
-            </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyDemo}
+              className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-body hover:text-ink transition-colors cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-primary" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="rounded-xl bg-white border border-[#cfead9] px-4 py-3 space-y-1.5 font-mono text-[13px]">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-mute">Email:</span>
+              <span className="font-bold text-ink truncate">{DEMO_EMAIL}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-mute">Password:</span>
+              <span className="font-bold text-ink">{DEMO_PASSWORD}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={handleFillDemo}
+              disabled={isLoading}
+              className="px-3 py-2.5 rounded-xl bg-white border border-[#c5e2d0] hover:border-primary text-[13px] font-semibold text-ink transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              Fill Credentials
+            </button>
             <button
               type="button"
               onClick={handleDemoLogin}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-dark text-[#00ea64] hover:bg-[#161f2d] text-[12px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              className="btn-primary-glow px-3 py-2.5 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
-              <Zap className="w-3.5 h-3.5" />
-              Quick Demo Login
+              Instant Demo Login
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
-          </div>
-          <div className="font-mono text-[12px] text-charcoal space-y-1">
-            <div>
-              <span className="text-mute">Email:</span> {DEMO_EMAIL}
-            </div>
-            <div>
-              <span className="text-mute">Pass:</span> {DEMO_PASSWORD}
-            </div>
           </div>
         </div>
 
