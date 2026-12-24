@@ -338,9 +338,9 @@ export default function GameDashboardPage() {
 
               {linkedRepoName ? (
                 <div className="rounded-lg bg-surface-soft border border-hairline p-3.5 space-y-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <GitBranch className="w-4 h-4 text-primary shrink-0" />
-                    <div className="min-w-0">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <GitBranch className="w-4 h-4 text-primary shrink-0 mt-1" />
+                    <div className="min-w-0 flex-1">
                       <span className="text-[10px] font-mono uppercase tracking-widest text-mute block">
                         Linked Repo
                       </span>
@@ -348,7 +348,7 @@ export default function GameDashboardPage() {
                         href={`https://github.com/${linkedRepoName}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-mono text-[13px] text-ink font-semibold hover:text-primary inline-flex items-center gap-1 truncate max-w-full"
+                        className="font-mono text-[12px] text-ink font-semibold hover:text-primary inline-flex items-center gap-1 break-all"
                       >
                         {linkedRepoName}
                         <ExternalLink className="w-3 h-3 shrink-0" />

@@ -335,7 +335,9 @@ async function evaluateSession(
     bonus: (signals.hasTests ? 25 : 0) + (signals.hasCI ? 20 : 0) + (twist ? 15 : 0),
   };
 
-  let feedback = `Evaluated ${repoName} using objective GitHub signals (quality ${signals.qualityScore}/100, ${signals.commitCount} recent commits). Add GEMINI_API_KEY for full 3-judge AI critiques.`;
+  let feedback = process.env.GEMINI_API_KEY
+    ? `Evaluated ${repoName} using objective GitHub signals (quality ${signals.qualityScore}/100, ${signals.commitCount} recent commits).`
+    : `Evaluated ${repoName} using objective GitHub signals (quality ${signals.qualityScore}/100, ${signals.commitCount} recent commits). Add GEMINI_API_KEY for full 3-judge AI critiques.`;
   let twistCompleted = twist ? twist.completed : false;
 
   let judges = [
@@ -474,7 +476,8 @@ Return ONLY valid JSON matching this exact structure:
 
       const text = response.text;
       if (text) {
-        const parsed = JSON.parse(text);
+        const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        const parsed = JSON.parse(cleaned);
         if (parsed?.score) score = parsed.score;
         if (parsed?.feedback) feedback = String(parsed.feedback);
         if (typeof parsed?.twistCompleted === 'boolean') twistCompleted = parsed.twistCompleted;
@@ -499,8 +502,8 @@ Return ONLY valid JSON matching this exact structure:
           };
         }
       }
-    } catch (aiErr) {
-      console.warn('Gemini evaluation fallback used:', aiErr);
+    } catch (aiErr: any) {
+      console.warn('Gemini evaluation fallback used:', aiErr?.message || aiErr);
     }
   }
 
