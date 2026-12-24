@@ -4,11 +4,10 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useGameStore } from "@/frontend/store";
-import { GamePhase, Pace } from "@/shared/types";
+import { GamePhase, Pace, Problem } from "@/shared/types";
 import {
   Loader2,
   ArrowRight,
-  ArrowLeft,
   Shuffle,
   Plus,
   Flame,
@@ -18,6 +17,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Sparkles,
+  BookmarkCheck,
+  RotateCcw,
 } from "lucide-react";
 
 const POPULAR_TECH = [
@@ -57,13 +58,18 @@ export default function GameSetupPage() {
     setPace,
     selectedProblem,
     setSelectedProblem,
+    linkedRepoName,
+    setLinkedRepoName,
     setPlayerProfile,
     setPhase,
   } = useGameStore();
 
   const [techInput, setTechInput] = useState("");
   const [selectedPace, setSelectedPace] = useState<Pace>(pace || "MEDIUM");
+  const [isCheckingSaved, setIsCheckingSaved] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [showChallenge, setShowChallenge] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,7 +79,52 @@ export default function GameSetupPage() {
     }
   }, [status, router]);
 
-  if (status === "loading") {
+  // Restore saved problem statement from MongoDB Atlas whenever the user returns
+  useEffect(() => {
+    if (status !== "authenticated") return;
+
+    let cancelled = false;
+    const restoreChallenge = async () => {
+      try {
+        const res = await fetch("/api/active-challenge", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+
+        const saved = data.session;
+        if (saved?.problem?.title) {
+          setSelectedProblem(saved.problem as Problem);
+          if (saved.pace === "HIGH" || saved.pace === "MEDIUM" || saved.pace === "LOW") {
+            setPace(saved.pace);
+            setSelectedPace(saved.pace);
+          }
+          if (typeof saved.stack === "string" && saved.stack !== "General" && saved.stack !== "Unknown") {
+            saved.stack
+              .split(",")
+              .map((s: string) => s.trim())
+              .filter(Boolean)
+              .forEach((t: string) => addSelectedTech(t));
+          }
+          if (saved.githubRepoName) {
+            setLinkedRepoName(saved.githubRepoName);
+          }
+          setPhase(GamePhase.PROBLEM_REVEAL);
+          setShowChallenge(true);
+        }
+      } catch (err) {
+        console.warn("Could not restore saved challenge:", err);
+      } finally {
+        if (!cancelled) setIsCheckingSaved(false);
+      }
+    };
+
+    restoreChallenge();
+    return () => {
+      cancelled = true;
+    };
+  }, [status, addSelectedTech, setLinkedRepoName, setPace, setPhase, setSelectedProblem]);
+
+  if (status === "loading" || isCheckingSaved) {
     return (
       <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-surface">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -83,7 +134,8 @@ export default function GameSetupPage() {
 
   const hackerId =
     (session?.user as { hackerId?: string } | undefined)?.hackerId || "HACK";
-  const displayName = session?.user?.name || session?.user?.email?.split("@")[0] || hackerId;
+  const displayName =
+    session?.user?.name || session?.user?.email?.split("@")[0] || hackerId;
 
   const toggleTech = (tech: string) => {
     if (selectedTech.includes(tech)) {
@@ -112,6 +164,7 @@ export default function GameSetupPage() {
   const generateProblem = async (targetPace: Pace = selectedPace) => {
     try {
       setError(null);
+      setConfirmReset(false);
       setIsLoading(true);
       setPace(targetPace);
       setPlayerProfile({
@@ -131,7 +184,19 @@ export default function GameSetupPage() {
       });
 
       if (!res.ok) throw new Error("Failed to generate challenge.");
-      const problem = await res.json();
+      const problem: Problem = await res.json();
+
+      // Persist selected problem to MongoDB Atlas so it survives logouts/reloads
+      await fetch("/api/active-challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          problem,
+          stack: selectedTech,
+          pace: targetPace,
+        }),
+      });
+
       setSelectedProblem(problem);
       setPhase(GamePhase.PROBLEM_REVEAL);
       setShowChallenge(true);
@@ -140,6 +205,21 @@ export default function GameSetupPage() {
       setError("Could not generate a challenge. Please try again.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleStartNewChallenge = async () => {
+    try {
+      setIsResetting(true);
+      setError(null);
+      await fetch("/api/active-challenge", { method: "DELETE" });
+      setSelectedProblem(null);
+      setShowChallenge(false);
+      setConfirmReset(false);
+    } catch {
+      setError("Could not reset your saved challenge. Please try again.");
+    } finally {
+      setIsResetting(false);
     }
   };
 
@@ -289,12 +369,18 @@ export default function GameSetupPage() {
         ) : (
           <div className="glass-card rounded-xl overflow-hidden shadow-md">
             <div className="p-6 sm:p-7 bg-surface-dark text-white border-b border-[#243041]">
-              <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="px-2.5 py-0.5 rounded bg-[#00ea64]/15 border border-[#00ea64]/40 text-[#00ea64] text-[11px] font-mono uppercase tracking-wider font-semibold">
-                  {selectedProblem.category}
-                </span>
-                <span className="px-2.5 py-0.5 rounded bg-[#1f2b3c] border border-[#334155] text-[#cbd5e1] text-[11px] font-mono uppercase tracking-wider font-semibold">
-                  {selectedProblem.difficulty}
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded bg-[#00ea64]/15 border border-[#00ea64]/40 text-[#00ea64] text-[11px] font-mono uppercase tracking-wider font-semibold">
+                    {selectedProblem.category}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded bg-[#1f2b3c] border border-[#334155] text-[#cbd5e1] text-[11px] font-mono uppercase tracking-wider font-semibold">
+                    {selectedProblem.difficulty}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-white/10 text-[#00ea64] text-[11px] font-mono font-semibold">
+                  <BookmarkCheck className="w-3.5 h-3.5" />
+                  Saved
                 </span>
               </div>
               <h1 className="text-2xl font-extrabold text-white mb-2">
@@ -306,6 +392,13 @@ export default function GameSetupPage() {
             </div>
 
             <div className="p-6 sm:p-7 space-y-5 bg-white">
+              {error && (
+                <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md p-3.5 text-[13px] text-danger">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
               <div>
                 <h3 className="text-[11px] font-mono font-bold text-mute uppercase tracking-widest mb-2.5">
                   Requirements
@@ -334,18 +427,44 @@ export default function GameSetupPage() {
                 </ul>
               </div>
 
-              <p className="text-[12px] text-mute bg-surface-soft border border-hairline rounded-md px-3.5 py-2.5">
-                Next step: push your project to a <strong>public GitHub repo</strong> and link it to get scored by AI judges.
-              </p>
+              <div className="text-[12px] text-primary bg-[#e8f8ee] border border-[#b4e8c6] rounded-md px-3.5 py-2.5 flex items-start gap-2">
+                <BookmarkCheck className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  This challenge is <strong>saved to your account</strong>. Close the tab, build your project, and come back anytime to submit your public GitHub repo.
+                </span>
+              </div>
+
+              {confirmReset && (
+                <div className="rounded-md bg-amber-50 border border-amber-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-amber-900">
+                  <span>Replace your saved challenge with a new one?</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(false)}
+                      className="px-3 py-1 rounded bg-white border border-amber-300 text-ink font-semibold text-[12px] cursor-pointer"
+                    >
+                      Keep
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStartNewChallenge}
+                      disabled={isResetting}
+                      className="px-3 py-1 rounded bg-danger text-white font-semibold text-[12px] disabled:opacity-50 cursor-pointer"
+                    >
+                      {isResetting ? "Resetting..." : "Yes, start new"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="p-4 sm:p-5 border-t border-hairline bg-surface-soft flex flex-wrap gap-2.5">
               <button
                 type="button"
-                onClick={() => setShowChallenge(false)}
+                onClick={() => setConfirmReset(true)}
                 className="px-3.5 py-2.5 rounded-md bg-white border border-hairline-strong text-ink font-semibold text-[13px] hover:bg-surface inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" /> Edit
+                <RotateCcw className="w-4 h-4" /> New
               </button>
               <button
                 type="button"
@@ -360,13 +479,23 @@ export default function GameSetupPage() {
                 )}
                 Reroll
               </button>
-              <button
-                type="button"
-                onClick={() => router.push("/import")}
-                className="flex-1 btn-primary-glow py-2.5 px-5 rounded-md font-semibold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                Link GitHub Repo <ArrowRight className="w-4 h-4" />
-              </button>
+              {linkedRepoName ? (
+                <button
+                  type="button"
+                  onClick={() => router.push("/game/dashboard")}
+                  className="flex-1 btn-primary-glow py-2.5 px-5 rounded-md font-semibold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  Open Dashboard <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => router.push("/import")}
+                  className="flex-1 btn-primary-glow py-2.5 px-5 rounded-md font-semibold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  Submit GitHub Repo <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         )}

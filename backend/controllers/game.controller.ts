@@ -144,7 +144,7 @@ export const getActiveSession = async (req: any, res: any) => {
     const activeSession = await GameSession.findOne({
       userId: req.userId,
       status: 'IN_PROGRESS',
-    }).sort({ createdAt: -1 });
+    }).sort({ updatedAt: -1, createdAt: -1 });
 
     return res.json({ session: activeSession || null });
   } catch (error) {
@@ -220,7 +220,7 @@ export const scoreGame = async (req: any, res: any) => {
     const activeSession = await GameSession.findOne({
       userId: req.userId,
       status: 'IN_PROGRESS',
-    }).sort({ createdAt: -1 });
+    }).sort({ updatedAt: -1, createdAt: -1 });
 
     if (!activeSession || !activeSession.githubRepoName) {
       return res.status(400).json({
@@ -296,6 +296,12 @@ export const scoreGame = async (req: any, res: any) => {
       totalScore?: number;
     };
 
+    const problemToJudge =
+      problem ||
+      activeSession.problem || {
+        title: `Open Hackathon Build (${repoName})`,
+      };
+
     if (!process.env.GEMINI_API_KEY) {
       evaluation = {
         score: { innovation: 82, execution: 88, design: 84, pitch: 79, bonus: 42 },
@@ -306,7 +312,7 @@ export const scoreGame = async (req: any, res: any) => {
       const prompt = `
 You are an expert Hackathon AI judge evaluating a developer's GitHub repository.
 Problem Statement:
-${JSON.stringify(problem || { title: 'Open Hackathon Build' }, null, 2)}
+${JSON.stringify(problemToJudge, null, 2)}
 
 GitHub Repository Context:
 ${codeContext}

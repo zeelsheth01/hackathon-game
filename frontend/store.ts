@@ -66,6 +66,7 @@ export const useGameStore = create<GameState>()(
         playerProfile: null,
         pace: null,
         scoreEvaluation: null,
+        linkedRepoName: undefined,
       }),
     }),
     {

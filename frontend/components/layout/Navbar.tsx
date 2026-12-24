@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Trophy, Zap, LogOut, Menu, X, LayoutDashboard, Code2 } from "lucide-react";
 import { useState } from "react";
+import { useGameStore } from "@/frontend/store";
 
 const navItems = [
   { href: "/", label: "Overview", icon: Code2 },
@@ -17,6 +18,15 @@ export function Navbar() {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const resetGame = useGameStore((s) => s.resetGame);
+
+  const handleSignOut = () => {
+    resetGame();
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("hackathon-game-storage");
+    }
+    signOut({ callbackUrl: "/" });
+  };
 
   const hackerId = (session?.user as { hackerId?: string } | undefined)?.hackerId;
 
@@ -76,7 +86,7 @@ export function Navbar() {
                 </span>
               </div>
               <button
-                onClick={() => signOut({ callbackUrl: "/" })}
+                onClick={handleSignOut}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium text-body hover:text-danger hover:bg-red-50 border border-transparent hover:border-red-200 transition-all cursor-pointer"
                 title="Sign Out"
               >
@@ -138,7 +148,7 @@ export function Navbar() {
                 <button
                   onClick={() => {
                     setMobileOpen(false);
-                    signOut({ callbackUrl: "/" });
+                    handleSignOut();
                   }}
                   className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-[14px] font-semibold text-danger bg-red-50 border border-red-200"
                 >

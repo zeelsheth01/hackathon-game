@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useGameStore } from "@/frontend/store";
+import { Problem } from "@/shared/types";
 import { motion } from "framer-motion";
 import {
   Loader2,
@@ -26,6 +27,7 @@ export default function GameDashboardPage() {
   const router = useRouter();
   const {
     selectedProblem,
+    setSelectedProblem,
     score,
     updateScore,
     scoreEvaluation,
@@ -46,20 +48,34 @@ export default function GameDashboardPage() {
     }
   }, [status, router]);
 
-  // Restore linked repository from backend if missing in local store
+  // Restore saved problem statement, linked repository, and feedback from MongoDB Atlas
   useEffect(() => {
-    if (status !== "authenticated" || !userId || linkedRepoName) return;
+    if (status !== "authenticated") return;
+    if (selectedProblem && linkedRepoName) return;
 
     const loadSession = async () => {
       try {
         setIsCheckingSession(true);
-        const res = await fetch("/api/game/session", {
-          headers: { "x-user-id": userId },
-        });
+        const res = await fetch("/api/active-challenge", { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
-        if (data.session?.githubRepoName) {
-          setLinkedRepoName(data.session.githubRepoName);
+        const saved = data.session;
+        if (saved?.problem?.title && !selectedProblem) {
+          setSelectedProblem(saved.problem as Problem);
+        }
+        if (saved?.githubRepoName && !linkedRepoName) {
+          setLinkedRepoName(saved.githubRepoName);
+        }
+        if (saved?.analysisResult && !scoreEvaluation) {
+          setScoreEvaluation({
+            feedback: saved.analysisResult,
+            modifiers: {
+              innovation: 0,
+              execution: 0,
+              design: 0,
+              pitch: 0,
+            },
+          });
         }
       } catch (err) {
         console.warn("Could not restore active session:", err);
@@ -69,7 +85,15 @@ export default function GameDashboardPage() {
     };
 
     loadSession();
-  }, [status, userId, linkedRepoName, setLinkedRepoName]);
+  }, [
+    status,
+    selectedProblem,
+    linkedRepoName,
+    scoreEvaluation,
+    setSelectedProblem,
+    setLinkedRepoName,
+    setScoreEvaluation,
+  ]);
 
   const handleSyncAndScore = async () => {
     if (!userId) {

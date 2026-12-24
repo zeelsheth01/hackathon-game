@@ -15,8 +15,10 @@ import {
   Code2,
   GitFork,
   SearchCheck,
+  BookmarkCheck,
 } from "lucide-react";
 import { useGameStore } from "@/frontend/store";
+import { Problem } from "@/shared/types";
 
 interface VerifiedRepo {
   repoName: string;
@@ -32,7 +34,13 @@ interface VerifiedRepo {
 export default function ImportRepoPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const { setLinkedRepoName, selectedTech, pace } = useGameStore();
+  const {
+    setLinkedRepoName,
+    selectedTech,
+    pace,
+    selectedProblem,
+    setSelectedProblem,
+  } = useGameStore();
 
   const [repoInput, setRepoInput] = useState("");
   const [error, setError] = useState("");
@@ -45,6 +53,18 @@ export default function ImportRepoPage() {
       router.push("/auth/signin");
     }
   }, [status, router]);
+
+  useEffect(() => {
+    if (status !== "authenticated" || selectedProblem) return;
+    fetch("/api/active-challenge", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.session?.problem?.title) {
+          setSelectedProblem(data.session.problem as Problem);
+        }
+      })
+      .catch(() => {});
+  }, [status, selectedProblem, setSelectedProblem]);
 
   const parseErrorMessage = async (res: Response, fallback: string) => {
     try {
@@ -160,6 +180,14 @@ export default function ImportRepoPage() {
         </header>
 
         <div className="glass-card rounded-xl p-7 sm:p-9 shadow-lg">
+          {selectedProblem && (
+            <div className="mb-5 rounded-lg bg-[#e8f8ee] border border-[#b4e8c6] px-3.5 py-2.5 flex items-center gap-2 text-[13px] text-primary">
+              <BookmarkCheck className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                Submitting for: <strong>{selectedProblem.title}</strong>
+              </span>
+            </div>
+          )}
           <form onSubmit={handleImport} className="space-y-5">
             {error && (
               <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md p-3.5 text-[13px] text-danger">
