@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
-import { Trophy, Zap, LogOut, Menu, X, LayoutDashboard, Code2 } from "lucide-react";
+import { Trophy, Zap, LogOut, Menu, X, LayoutDashboard, Code2, Swords } from "lucide-react";
 import { useState } from "react";
 import { useGameStore } from "@/frontend/store";
 
 const navItems = [
   { href: "/", label: "Overview", icon: Code2 },
   { href: "/game", label: "Compete", icon: Zap },
+  { href: "/duels", label: "Duels", icon: Swords },
   { href: "/game/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
 ];

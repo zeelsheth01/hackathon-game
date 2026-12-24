@@ -272,9 +272,14 @@ export function LeaderboardClient({
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-mono text-mute">
-                      {entry.userId?.hackerId && (
-                        <span>{entry.userId.hackerId}</span>
-                      )}
+                      {entry.userId?.hackerId ? (
+                        <Link
+                          href={`/score/${entry.userId.hackerId}`}
+                          className="hover:text-primary hover:underline"
+                        >
+                          {entry.userId.hackerId}
+                        </Link>
+                      ) : null}
                       {entry.repoName && (
                         <a
                           href={`https://github.com/${entry.repoName}`}

@@ -1,5 +1,3 @@
-
-
 export enum GamePhase {
   REGISTRATION = 'REGISTRATION',
   PROFILE_FORM = 'PROFILE_FORM',
@@ -7,7 +5,7 @@ export enum GamePhase {
   PACE_SELECTION = 'PACE_SELECTION',
   PROBLEM_REVEAL = 'PROBLEM_REVEAL',
   GUIDANCE = 'GUIDANCE',
-  SCORING = 'SCORING'
+  SCORING = 'SCORING',
 }
 
 export type Pace = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -41,6 +39,54 @@ export interface GameScore {
   design: number;
   pitch: number;
   bonus: number;
+}
+
+export interface JudgeVerdict {
+  id: string;
+  name: string;
+  role: string;
+  persona: 'architect' | 'vc' | 'reviewer';
+  score: number;
+  verdict: string;
+  highlight: string;
+}
+
+export interface ScoreHistoryEntry {
+  commitSha?: string;
+  commitMessage?: string;
+  totalScore: number;
+  breakdown: GameScore;
+  scoredAt: string;
+}
+
+export interface TwistEvent {
+  id: string;
+  title: string;
+  description: string;
+  bonusPoints: number;
+  type: 'twist' | 'scope_creep' | 'crisis';
+  completed: boolean;
+  triggeredAt: string;
+}
+
+export interface PitchDraft {
+  elevatorPitch: string;
+  readmeCritique: string;
+  devpostBullets: string[];
+}
+
+export interface RepoSignals {
+  hasReadme: boolean;
+  hasTests: boolean;
+  hasCI: boolean;
+  hasLicense: boolean;
+  typescriptRatio: number;
+  commitCount: number;
+  fileCount: number;
+  primaryLanguage: string;
+  stars: number;
+  forks: number;
+  qualityScore: number;
 }
 
 export interface PlayerProfile {
