@@ -40,22 +40,23 @@ export default clientPromise;
 let isConnected = false;
 
 export const connectToDatabase = async () => {
-  if (isConnected) {
+  if (mongoose.connection.readyState === 1) {
     return;
   }
-  
+
+  const currentUri = process.env.DATABASE_URL || uri;
   try {
-    if (!uri) {
+    if (!currentUri) {
       throw new Error('Invalid/Missing environment variable: "DATABASE_URL"');
     }
-    
+
     try {
-      await mongoose.connect(uri);
+      await mongoose.connect(currentUri, { serverSelectionTimeoutMS: 6000 });
     } catch (connErr: unknown) {
       const msg = connErr instanceof Error ? connErr.message : String(connErr);
       if (msg.includes('querySrv')) {
         dns.setServers(['8.8.8.8', '1.1.1.1']);
-        await mongoose.connect(uri);
+        await mongoose.connect(currentUri, { serverSelectionTimeoutMS: 6000 });
       } else {
         throw connErr;
       }
@@ -63,6 +64,7 @@ export const connectToDatabase = async () => {
     isConnected = true;
     console.log('Mongoose connected successfully');
   } catch (error) {
+    isConnected = false;
     console.error('Mongoose connection error:', error);
     throw error;
   }

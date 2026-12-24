@@ -1,5 +1,6 @@
 import GameSession from '../models/GameSession';
 import Leaderboard from '../models/Leaderboard';
+import { connectToDatabase } from '../config/mongodb';
 import { GoogleGenAI } from '@google/genai';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
@@ -141,6 +142,8 @@ export const getActiveSession = async (req: any, res: any) => {
       return res.status(400).json({ error: 'Invalid user ID format.' });
     }
 
+    await connectToDatabase();
+
     const activeSession = await GameSession.findOne({
       userId: req.userId,
       status: 'IN_PROGRESS',
@@ -173,28 +176,40 @@ export const linkRepo = async (req: any, res: any) => {
     }
 
     const { stack, pace } = req.body || {};
+    const stackValue = Array.isArray(stack)
+      ? stack.filter(Boolean).join(', ').trim()
+      : typeof stack === 'string'
+      ? stack.trim()
+      : '';
+    const paceValue = typeof pace === 'string' && pace.trim() ? pace.trim() : '';
+
+    await connectToDatabase();
 
     let activeSession = await GameSession.findOne({
       userId: req.userId,
       status: 'IN_PROGRESS',
-    }).sort({ createdAt: -1 });
+    }).sort({ updatedAt: -1, createdAt: -1 });
 
     if (!activeSession) {
       activeSession = await GameSession.create({
         userId: req.userId,
-        stack: Array.isArray(stack) ? stack.join(', ') : stack || 'General',
-        pace: pace || 'MEDIUM',
+        stack: stackValue || 'General',
+        pace: paceValue || 'MEDIUM',
         githubRepoUrl: verifyResult.repo.repoUrl,
         githubRepoName: verifyResult.repo.repoName,
       });
     } else {
       activeSession.githubRepoUrl = verifyResult.repo.repoUrl;
       activeSession.githubRepoName = verifyResult.repo.repoName;
-      if (stack) {
-        activeSession.stack = Array.isArray(stack) ? stack.join(', ') : String(stack);
+      if (stackValue) {
+        activeSession.stack = stackValue;
+      } else if (!activeSession.stack) {
+        activeSession.stack = 'General';
       }
-      if (pace) {
-        activeSession.pace = String(pace);
+      if (paceValue) {
+        activeSession.pace = paceValue;
+      } else if (!activeSession.pace) {
+        activeSession.pace = 'MEDIUM';
       }
       await activeSession.save();
     }
@@ -204,9 +219,11 @@ export const linkRepo = async (req: any, res: any) => {
       session: activeSession,
       repo: verifyResult.repo,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error linking repo:', error);
-    return res.status(500).json({ error: 'Internal server error while linking repository.' });
+    return res.status(500).json({
+      error: error?.message || 'Internal server error while linking repository.',
+    });
   }
 };
 
@@ -217,6 +234,8 @@ export const scoreGame = async (req: any, res: any) => {
     }
 
     const { problem } = req.body || {};
+    await connectToDatabase();
+
     const activeSession = await GameSession.findOne({
       userId: req.userId,
       status: 'IN_PROGRESS',

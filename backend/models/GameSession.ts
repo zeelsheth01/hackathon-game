@@ -59,8 +59,8 @@ const SavedProblemSchema = new Schema<ISavedProblem>(
 const GameSessionSchema = new Schema<IGameSession>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    stack: { type: String, required: true },
-    pace: { type: String, required: true },
+    stack: { type: String, default: 'General' },
+    pace: { type: String, default: 'MEDIUM' },
     problemId: { type: Schema.Types.ObjectId, ref: 'ProblemStatement' },
     problem: { type: SavedProblemSchema, required: false },
     githubRepoUrl: { type: String },
