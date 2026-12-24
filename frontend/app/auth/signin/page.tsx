@@ -12,7 +12,11 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  Zap,
 } from "lucide-react";
+
+const DEMO_EMAIL = "demo.hacker@test.com";
+const DEMO_PASSWORD = "DemoPass123";
 
 export default function SignInPage() {
   return (
@@ -36,12 +40,10 @@ function SignInContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const loginWithCredentials = async (targetEmail: string, targetPassword: string) => {
     setError("");
-
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || password.length < 6) {
+    const trimmedEmail = targetEmail.trim().toLowerCase();
+    if (!trimmedEmail || targetPassword.length < 6) {
       setError("Enter a valid email and a password of at least 6 characters.");
       return;
     }
@@ -50,7 +52,7 @@ function SignInContent() {
     try {
       const result = await signIn("credentials", {
         email: trimmedEmail,
-        password,
+        password: targetPassword,
         redirect: false,
       });
 
@@ -65,6 +67,17 @@ function SignInContent() {
       setError("Could not sign in right now. Please try again.");
       setIsLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await loginWithCredentials(email, password);
+  };
+
+  const handleDemoLogin = async () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    await loginWithCredentials(DEMO_EMAIL, DEMO_PASSWORD);
   };
 
   return (
@@ -164,7 +177,33 @@ function SignInContent() {
           </button>
         </form>
 
-        <div className="mt-6 rounded-md bg-[#e8f8ee] border border-[#b4e8c6] px-3.5 py-2.5 flex items-center gap-2 text-[12px] text-primary">
+        {/* Quick Demo Login */}
+        <div className="mt-6 rounded-lg bg-surface-soft border border-hairline-strong p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">
+              Demo Credentials
+            </span>
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-dark text-[#00ea64] hover:bg-[#161f2d] text-[12px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Quick Demo Login
+            </button>
+          </div>
+          <div className="font-mono text-[12px] text-charcoal space-y-1">
+            <div>
+              <span className="text-mute">Email:</span> {DEMO_EMAIL}
+            </div>
+            <div>
+              <span className="text-mute">Pass:</span> {DEMO_PASSWORD}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-md bg-[#e8f8ee] border border-[#b4e8c6] px-3.5 py-2.5 flex items-center gap-2 text-[12px] text-primary">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>
             New here? Entering a new email automatically creates your account.
