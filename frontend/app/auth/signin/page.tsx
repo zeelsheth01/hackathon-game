@@ -246,9 +246,9 @@ function SignInContent() {
               type="button"
               onClick={handleDemoLogin}
               disabled={isLoading}
-              className="btn-primary-glow px-3 py-2.5 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="btn-primary-glow px-3 py-2.5 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
             >
-              Instant Demo Login
+              Instant Login
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
